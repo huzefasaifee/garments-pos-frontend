@@ -1699,6 +1699,42 @@ Formal Shirt, L, White, 899, 8, 8901234567892, Shirts, FormalFit"
             </div>
           </div>
 
+          {/* Monthly Sales */}
+          <div className="bg-white rounded-lg shadow-md p-6">
+            <h3 className="text-xl font-semibold text-gray-800 mb-4">Sales by Month</h3>
+            {analytics.monthlySales && analytics.monthlySales.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full table-auto">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Month</th>
+                      <th className="px-4 py-3 text-left font-semibold text-gray-700">Transactions</th>
+                      <th className="px-4 py-3 text-right font-semibold text-gray-700">Total Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {analytics.monthlySales.map((month) => (
+                      <tr key={month.month} className="border-b hover:bg-gray-50">
+                        <td className="px-4 py-3 font-medium text-gray-800">
+                          {new Date(`${month.month}-01T00:00:00`).toLocaleDateString(undefined, {
+                            month: 'long',
+                            year: 'numeric'
+                          })}
+                        </td>
+                        <td className="px-4 py-3 text-gray-800">{month.count}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-gray-800">
+                          ₹{Number(month.revenue).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-gray-500">No monthly sales data available</p>
+            )}
+          </div>
+
           {/* Top Products */}
           <div className="bg-white rounded-lg shadow-md p-6">
             <h3 className="text-xl font-semibold text-gray-800 mb-4">Top Selling Products</h3>
