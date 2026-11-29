@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { Login } from './components/Login';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { PublicCatalogue } from './components/PublicCatalogue';
+import { KidsExhibitionCatalogue } from './components/KidsExhibitionCatalogue';
 import './index.css';
 import { isAuthenticated } from './lib/auth';
 
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/star-kidswear/" element={<ProtectedRoute><App /></ProtectedRoute>} />
         <Route path="/star-kidswear/catalogue" element={<PublicCatalogue />} />
+        <Route path="/star-kidswear/exhibition" element={<KidsExhibitionCatalogue />} />
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<InitialRedirect />} />
       </Routes>

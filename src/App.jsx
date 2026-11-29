@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, ShoppingCart, Scan, Plus, Minus, Trash2, BarChart3, RefreshCw, AlertCircle, Search, Wallet, RotateCcw, Printer, ChevronDown } from 'lucide-react';
+import { Package, ShoppingCart, Scan, Plus, Minus, Trash2, BarChart3, RefreshCw, AlertCircle, Search, Wallet, RotateCcw, Printer, ChevronDown, Copy, Check } from 'lucide-react';
 import { API_BASE } from './config';
 import { getAuthToken, clearAuthToken } from './lib/auth';
 import BarcodeLabel from './components/BarcodeLabel';
@@ -37,6 +37,16 @@ const GarmentsPOSSystem = () => {
   const [catalogueCategory, setCatalogueCategory] = useState('All categories');
   const [catalogueSize, setCatalogueSize] = useState('All sizes');
   const [cataloguePrice, setCataloguePrice] = useState('all');
+  const [exhibitionSelection, setExhibitionSelection] = useState(() => {
+    try {
+      const savedSelection = JSON.parse(localStorage.getItem('kids-exhibition-item-ids') || '[]');
+      return Array.isArray(savedSelection) ? savedSelection.map(String) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [exhibitionSearch, setExhibitionSearch] = useState('');
+  const [exhibitionLinkCopied, setExhibitionLinkCopied] = useState(false);
 
   // Stock management states
   const [showAddProduct, setShowAddProduct] = useState(false);
@@ -118,6 +128,10 @@ const GarmentsPOSSystem = () => {
     loadCategories();
     loadBrands();
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('kids-exhibition-item-ids', JSON.stringify(exhibitionSelection));
+  }, [exhibitionSelection]);
 
   const loadCategories = async () => {
     try {
@@ -605,6 +619,18 @@ const filteredInventory = inventory.filter(item => {
   return matchesSearch;
 });
 
+const copyExhibitionLink = async () => {
+  const itemIds = exhibitionSelection.join(',');
+  const link = `${window.location.origin}/star-kidswear/exhibition?items=${encodeURIComponent(itemIds)}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    setExhibitionLinkCopied(true);
+    window.setTimeout(() => setExhibitionLinkCopied(false), 2200);
+  } catch (copyError) {
+    setError('Could not copy the exhibition link. Copy it from the address bar after opening the public catalogue.');
+  }
+};
+
 const catalogueItems = inventory.filter(item => {
   const term = catalogueSearch.trim().toLowerCase();
   const searchable = `${item.name || ''} ${item.category || ''} ${item.brand || ''} ${item.color || ''}`.toLowerCase();
@@ -879,6 +905,13 @@ const clearCatalogueFilters = () => {
           Catalogue
         </button>
         <button
+          onClick={() => setActiveTab('exhibition')}
+          className={`flex-1 py-3 px-6 text-center font-medium transition-colors ${activeTab === 'exhibition' ? 'bg-emerald-500 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+        >
+          <Check className="inline mr-2" size={20} />
+          Exhibition ({exhibitionSelection.length})
+        </button>
+        <button
           onClick={() => setActiveTab('billing')}
           className={`flex-1 py-3 px-6 text-center font-medium rounded-l-lg transition-colors ${activeTab === 'billing' ? 'bg-blue-500 text-white' : 'text-gray-600 hover:bg-gray-100'
             }`}
@@ -989,6 +1022,82 @@ const clearCatalogueFilters = () => {
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === 'exhibition' && (
+        <section className="space-y-5">
+          <div className="flex flex-col gap-4 rounded-lg border border-emerald-200 bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-emerald-800">Exhibition collection</p>
+              <h2 className="mt-1 text-2xl font-bold text-gray-800">Choose the items you are taking</h2>
+              <p className="mt-1 text-sm text-gray-600">Selected styles are shown on the public exhibition catalogue.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold text-emerald-900">{exhibitionSelection.length} selected</span>
+              <button
+                type="button"
+                onClick={copyExhibitionLink}
+                disabled={exhibitionSelection.length === 0}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {exhibitionLinkCopied ? <Check size={17} /> : <Copy size={17} />}
+                {exhibitionLinkCopied ? 'Link copied' : 'Copy public link'}
+              </button>
+              <a href="/star-kidswear/exhibition" target="_blank" rel="noreferrer" className="font-semibold text-emerald-800 underline underline-offset-2">Preview catalogue</a>
+            </div>
+          </div>
+
+          <div className="rounded-lg bg-white p-4 shadow-sm sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex min-h-11 flex-1 items-center gap-2 rounded-lg border border-gray-300 px-3 text-gray-500 sm:max-w-lg">
+                <Search size={18} />
+                <span className="sr-only">Search inventory for exhibition items</span>
+                <input
+                  type="search"
+                  value={exhibitionSearch}
+                  onChange={event => setExhibitionSearch(event.target.value)}
+                  placeholder="Search name, size, colour, or category"
+                  className="w-full border-0 bg-transparent text-gray-800 outline-none"
+                />
+              </label>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={toggleAllVisibleExhibitionItems} className="min-h-11 rounded-lg border border-gray-300 px-3 font-semibold text-gray-700 hover:bg-gray-50">
+                  {exhibitionInventory.length > 0 && exhibitionInventory.every(item => exhibitionSelection.includes(String(item.id))) ? 'Unselect visible' : 'Select visible'}
+                </button>
+                <button type="button" onClick={() => setExhibitionSelection([])} disabled={exhibitionSelection.length === 0} className="min-h-11 rounded-lg px-3 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-40">
+                  Clear all
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 divide-y divide-gray-100">
+              {exhibitionInventory.length === 0 ? (
+                <p className="py-10 text-center text-gray-500">No products match your search.</p>
+              ) : exhibitionInventory.map(item => {
+                const isSelected = exhibitionSelection.includes(String(item.id));
+                return (
+                  <label key={item.id} className={`flex cursor-pointer items-center gap-3 py-3 ${isSelected ? 'bg-emerald-50/70' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleExhibitionItem(item.id)}
+                      className="h-5 w-5 shrink-0 accent-emerald-700"
+                    />
+                    <ProductImage src={item.imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-md" />
+                    <span className="min-w-0 flex-1">
+                      <strong className="block truncate text-sm text-gray-800">{item.name}</strong>
+                      <span className="block text-xs text-gray-500">{item.category || 'Kidswear'} · {item.color || 'Colour not set'} · Size {item.size}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-gray-800">₹{item.price}</span>
+                    <span className={`hidden rounded px-2 py-1 text-xs font-semibold sm:inline ${isSelected ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-500'}`}>
+                      {isSelected ? 'Taking' : 'Not selected'}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Billing Tab */}
